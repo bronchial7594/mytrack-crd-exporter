@@ -46,9 +46,7 @@ macOS platform.
 
 The published v1.0.0 test suite passed on Ubuntu with Python 3.10/3.12 and
 Windows with Python 3.12. Its macOS job exposed the library-loading failure
-addressed here. The corrected native macOS run is pending; consult the
-[Actions results](https://github.com/bronchial7594/mytrack-crd-exporter/actions)
-for the v1.0.1 commit. Simulated macOS checks do not replace native validation.
+addressed here. Simulated macOS checks do not replace native validation.
 GUI sessions and end-to-end Android imports remain outside these automated
 tests. See [compatibility and verification](https://github.com/bronchial7594/mytrack-crd-exporter/blob/v1.0.1/docs/COMPATIBILITY.md).
 
