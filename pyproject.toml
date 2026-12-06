@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mytrack-crd-exporter"
+dynamic = ["version"]
+description = "Offline My Track CRD backup export to GPX, KMZ and SQLite"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "bronchial7594 and contributors"}]
+keywords = ["mytrack", "crd", "gpx", "kmz", "gps", "backup", "offline"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.optional-dependencies]
+# Optional local AES backend; ordinary Windows exports use Windows BCrypt.
+crypto = ["cryptography==50.0.0"]
+# The tests generate independent encrypted synthetic fixtures.
+dev = ["cryptography==50.0.0"]
+
+[project.scripts]
+mytrack-crd-exporter = "mytrack_export:main"
+
+[project.urls]
+Repository = "https://github.com/bronchial7594/mytrack-crd-exporter"
+Issues = "https://github.com/bronchial7594/mytrack-crd-exporter/issues"
+Releases = "https://github.com/bronchial7594/mytrack-crd-exporter/releases"
+
+[tool.setuptools]
+py-modules = ["mytrack_export", "crd_crypto", "media_info"]
+packages = []
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "mytrack_export.VERSION"}
