@@ -35,6 +35,7 @@ FILES = (
     "docs/EXTENDING.md",
     "docs/PUBLISH.de.md",
     "docs/RELEASE_NOTES_v1.0.0.md",
+    "docs/RELEASE_NOTES_v1.0.1.md",
     "examples/generate_demo.py",
     "examples/README.md",
     "tests/test_crypto.py",

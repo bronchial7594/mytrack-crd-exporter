@@ -24,7 +24,7 @@ python3 -m venv .venv
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-The environment does not need to be activated when using these explicit Python paths. The `cryptography` development dependency is not required for normal Windows use: the application uses Windows BCrypt. On macOS/Linux, it uses an available OpenSSL library, with `cryptography` as a fallback.
+The environment does not need to be activated when using these explicit Python paths. The `cryptography` dependency is required for decryption on macOS and is also used to generate encrypted test fixtures on every platform. Windows uses BCrypt; Linux uses an available OpenSSL library with `cryptography` as a fallback. macOS does not probe or load the generic system `libcrypto`, which can abort the process before Python can handle an exception.
 
 ### Optional editable installation
 
@@ -42,7 +42,7 @@ Instead of installing `requirements-dev.txt`, you can install the project and it
 .venv/bin/mytrack-crd-exporter --help
 ```
 
-The console command calls `mytrack_export.main()`. Source edits take effect without reinstalling. The `crypto` extra, `.[crypto]`, installs the optional `cryptography` backend for runtime use; the base package has no mandatory third-party runtime dependencies. Direct calls such as `python mytrack_export.py` continue to work. Use the same `unittest` command above with either setup.
+The console command calls `mytrack_export.main()`. Source edits take effect without reinstalling. The base package declares `cryptography` as a runtime dependency only on macOS, using a platform marker. The `crypto` extra, `.[crypto]`, also installs it on other platforms. Windows and Linux have no mandatory third-party runtime dependencies. Direct calls such as `python mytrack_export.py` continue to work when their platform requirements are installed in the selected environment. Use the same `unittest` command above with either setup.
 
 Tkinter is imported only by `launch_gui()`. A headless machine can run the tests and CLI without it. To try the German GUI, use the same Python environment with `mytrack_export.py --gui` and a working graphical display.
 
@@ -78,7 +78,7 @@ The callbacks are simple callables: `log(message)`, `progress(percent, message)`
 
 `decrypt_database(source, destination, progress=None)` streams its input in bounded chunks. It validates the SQLite header, page alignment and encrypted padding, refuses an existing destination, and returns backend and checksum information. SQLite integrity and application-schema checks happen later in `run_export()`.
 
-`_new_aes()` selects Windows BCrypt on Windows or OpenSSL elsewhere, then tries an installed `cryptography` backend as a fallback. These are internal classes with `decrypt()` and `close()` methods, not dynamically loaded plugins. `self_test()` checks the selected backend against a NIST AES vector. No backend downloads or installs software.
+`_new_aes()` selects only `cryptography` on macOS. Windows selects BCrypt and Linux selects OpenSSL, each with an installed `cryptography` backend as a fallback. `_OpenSSLAES` rejects macOS before library discovery or loading, so a missing `cryptography` installation produces an actionable Python error rather than falling back to an unsafe library load. These are internal classes with `decrypt()` and `close()` methods, not dynamically loaded plugins. `self_test()` checks the selected backend against a NIST AES vector. No backend downloads or installs software.
 
 `exif_block()` extracts bounded metadata from JPEG, TIFF, PNG and WebP containers. `decode_tiff()` interprets the EXIF/TIFF fields. `read_media_info()` combines the result with optional filename-time inference and timezone/time-shift handling. It never uses file modification time as capture time.
 
@@ -109,7 +109,7 @@ There is no automatic My Track version-dispatch system. Compatibility is determi
 
 | Suite | Coverage |
 |---|---|
-| [test_crypto.py](../tests/test_crypto.py) | AES reference vector, synthetic CRD round trips, chunk boundaries, invalid input, destination protection and cancellation cleanup. |
+| [test_crypto.py](../tests/test_crypto.py) | AES reference vector, synthetic CRD round trips, macOS backend selection without system-library loading, chunk boundaries, invalid input, destination protection and cancellation cleanup. |
 | [test_media.py](../tests/test_media.py) | Generated EXIF containers, capture times, offsets, GPS fields, filename fallback and malformed metadata. Helpers include `make_tiff()` and `make_jpeg()`. |
 | [test_export.py](../tests/test_export.py) | Synthetic SQLite tracks, pauses, missing values, GPX/KMZ content, media copying and export reports. |
 

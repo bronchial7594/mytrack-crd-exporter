@@ -32,7 +32,7 @@ from crd_crypto import decrypt_database
 from media_info import (MEDIA_EXTENSIONS, KMZ_IMAGE_EXTENSIONS,
                         read_media_info, parse_timezone)
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 APP_NAME = "My Track CRD Export"
 GPX_NS = "http://www.topografix.com/GPX/1/1"
 KML_NS = "http://www.opengis.net/kml/2.2"

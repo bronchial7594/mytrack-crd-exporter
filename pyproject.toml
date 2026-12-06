@@ -17,10 +17,12 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Utilities",
 ]
-dependencies = []
+# Apple can abort when generic system libcrypto is loaded. Use the supported
+# cryptography package on macOS; Windows/Linux keep their native defaults.
+dependencies = ["cryptography==50.0.0; sys_platform == 'darwin'"]
 
 [project.optional-dependencies]
-# Optional local AES backend; ordinary Windows exports use Windows BCrypt.
+# Optional local AES backend on Windows/Linux; required automatically on macOS.
 crypto = ["cryptography==50.0.0"]
 # The tests generate independent encrypted synthetic fixtures.
 dev = ["cryptography==50.0.0"]

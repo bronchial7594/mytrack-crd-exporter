@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.0.1 — macOS crypto loading fix
+
+### Fixed
+
+- Select the installed `cryptography` backend on macOS without probing or
+  loading the generic system `libcrypto`. That load caused an immediate
+  `Abort trap: 6` / exit code 134 in the macOS GitHub Actions job.
+- Refuse direct OpenSSL-backend initialization on macOS before library lookup.
+  A missing `cryptography` installation produces an installation hint instead
+  of trying the unsafe fallback.
+- Declare `cryptography` as a macOS-only runtime package dependency and
+  document setup when running from an extracted ZIP.
+- Add regression coverage for macOS backend selection and decryption.
+
+### Verification and limits
+
+- All **46 synthetic regression tests passed under Linux**, including three
+  new macOS regression cases. These exercise real `cryptography` decryption
+  while library discovery/loading is blocked under a simulated macOS platform.
+- The published v1.0.0 synthetic suite passed on Windows with Python 3.12
+  and Ubuntu with Python 3.10/3.12. Its macOS job exposed this defect.
+- The corrected macOS implementation still needs a successful native macOS
+  CI run. A simulated platform check does not establish native compatibility.
+- Windows BCrypt, Linux OpenSSL selection and the CRD/export formats are
+  unchanged.
+
 ## 1.0.0 — Initial release
 
 ### Added

@@ -10,7 +10,7 @@ Unterstützt wird das Backupformat von **My Track von Daniel Qin**, Android-Pake
 
 ## Schnellstart unter Windows
 
-1. `mytrack-crd-exporter-v1.0.0.zip` aus dem [aktuellen Release](https://github.com/bronchial7594/mytrack-crd-exporter/releases/latest) herunterladen und den gesamten Ordner entpacken.
+1. `mytrack-crd-exporter-v1.0.1.zip` aus dem [aktuellen Release](https://github.com/bronchial7594/mytrack-crd-exporter/releases/latest) herunterladen und den gesamten Ordner entpacken.
 2. Falls nötig, [Python 3.10 oder neuer](https://www.python.org/downloads/windows/) mit **Tcl/Tk** und **Python-Launcher** installieren.
 3. `Start_Windows.cmd` doppelklicken.
 4. Die `.crd` und einen Ausgabeordner auswählen. Optional einen vom Handy kopierten Foto-/Medienordner auswählen; Unterordner werden mit durchsucht.
@@ -18,15 +18,27 @@ Unterstützt wird das Backupformat von **My Track von Daniel Qin**, Android-Pake
 
 Du kannst eine CRD auch auf `Start_Windows.cmd` ziehen. Unter Windows sind keine zusätzlichen Python-Pakete, keine APK, keine Android-Installation und kein Backup-Passwort erforderlich.
 
-### macOS und Linux
+### macOS
 
-Benötigt werden Python **3.10+** und für die Entschlüsselung eine lokale OpenSSL-Bibliothek oder das Python-Paket `cryptography`. Für die Oberfläche muss zusätzlich Tkinter vorhanden sein; die Kommandozeile benötigt es nicht.
+Benötigt werden Python **3.10+** und das Python-Paket `cryptography`. Die allgemeine Systembibliothek `libcrypto` wird unter macOS nicht geladen. Im entpackten Projektordner einmalig eine Umgebung anlegen und die Abhängigkeit installieren:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install cryptography==50.0.0
+.venv/bin/python mytrack_export.py --gui
+```
+
+Für weitere Exporte ebenfalls `.venv/bin/python` verwenden. Die Oberfläche benötigt zusätzlich Tkinter; die Kommandozeile funktioniert ohne Tkinter. Eine Paketinstallation mit `python -m pip install .` innerhalb deiner gewählten Umgebung installiert die macOS-Abhängigkeit automatisch. Das Exportprogramm selbst lädt und installiert keine Pakete.
+
+### Linux
+
+Benötigt werden Python **3.10+** und eine lokale OpenSSL-Bibliothek oder `cryptography` in der verwendeten Python-Umgebung. Für eine separate Umgebung funktionieren auch die oben angegebenen macOS-Befehle unter Linux.
 
 ```bash
 python3 mytrack_export.py --gui
 ```
 
-Meldet das Tool, dass keine lokale AES-Bibliothek verfügbar ist, installiere `cryptography` in der verwendeten Python-Umgebung. Ohne Tkinter kannst du den Export über die Kommandozeile starten.
+Für die Oberfläche muss zusätzlich Tkinter vorhanden sein; die Kommandozeile benötigt es nicht.
 
 ## Was wird exportiert?
 
@@ -79,7 +91,7 @@ Mit Medien und fester Foto-Zeitzone:
 py -3 mytrack_export.py "D:\Backups\MeineTracks.crd" --output "D:\Tracks-Export" --photos "D:\Handyfotos" --photo-timezone "+02:00"
 ```
 
-Unter macOS/Linux `python3` statt `py -3` und passende lokale Pfade verwenden.
+Unter Linux `python3` statt `py -3` und passende lokale Pfade verwenden. Für die oben eingerichtete macOS-Umgebung stattdessen `.venv/bin/python` nutzen.
 
 | Option | Wirkung |
 |---|---|
@@ -111,7 +123,7 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
-`cryptography` wird hierfür als Testwerkzeug benötigt, nicht zusätzlich für die normale Windows-Nutzung. Optional stellt eine editierbare Installation mit `python -m pip install -e ".[dev]"` auch den Befehl `mytrack-crd-exporter` bereit.
+`cryptography` wird für die Tests und unter macOS auch zur normalen Entschlüsselung benötigt. Für die normale Windows-Nutzung sind keine zusätzlichen Python-Pakete erforderlich. Optional stellt eine editierbare Installation mit `python -m pip install -e ".[dev]"` auch den Befehl `mytrack-crd-exporter` bereit.
 
 - [Mitwirken](CONTRIBUTING.md): Fehler melden, das Projekt verbessern oder den Code weiterverwenden.
 - [Entwicklerdokumentation](docs/DEVELOPMENT.md): Einrichtung, Architektur und Ansatzpunkte für Erweiterungen.

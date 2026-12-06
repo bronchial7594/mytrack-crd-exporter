@@ -1,4 +1,6 @@
-"""Meaningful format/streaming tests; cryptography is needed ONLY by these tests.
+"""Format/streaming tests using independent cryptography-generated fixtures.
+
+cryptography is also the runtime AES backend on macOS; Windows uses BCrypt.
 
 Run from the tool's directory: python -m unittest discover -s tests -p test_crypto.py -v
 The test fixtures are synthetic and contain no user data.
@@ -80,6 +82,65 @@ class CryptoTests(unittest.TestCase):
         with closing(sqlite3.connect(self.destination)) as con, con:
             self.assertEqual(con.execute("PRAGMA integrity_check").fetchone()[0], "ok")
             self.assertEqual(con.execute("SELECT text FROM fixture").fetchone()[0], "Grüße & <GPS>")
+
+    def test_darwin_nist_and_sqlite_roundtrip_never_load_native_aes(self):
+        source = self.make_crd()
+        before = source.read_bytes()
+        forbidden = AssertionError("Darwin must not try a native AES backend or loader")
+        with (
+            mock.patch.object(crd_crypto.sys, "platform", "darwin"),
+            # Force the NIST vector to run even if an earlier test used this backend.
+            mock.patch.object(crd_crypto, "_TESTED_BACKENDS", set()),
+            mock.patch.object(crd_crypto, "_WindowsAES", side_effect=forbidden),
+            mock.patch.object(crd_crypto, "_OpenSSLAES", side_effect=forbidden),
+            mock.patch.object(crd_crypto.ctypes.util, "find_library", side_effect=forbidden),
+            mock.patch.object(crd_crypto.ctypes, "CDLL", side_effect=forbidden),
+        ):
+            result = crd_crypto.self_test()
+            self.assertEqual(result["nist_aes256_ecb"], "ok")
+            self.assertEqual(result["backend"], crd_crypto._CryptographyAES.name)
+            receipt = crd_crypto.decrypt_database(source, self.destination)
+
+        self.assertEqual(receipt["backend"], crd_crypto._CryptographyAES.name)
+        self.assertEqual(receipt["mode"], "aes-256-ecb-pkcs7")
+        self.assertEqual(self.destination.read_bytes(), self.original)
+        self.assertEqual(source.read_bytes(), before)
+        self.assertEqual(receipt["sha256"], hashlib.sha256(self.original).hexdigest())
+        with closing(sqlite3.connect(self.destination)) as con:
+            self.assertEqual(con.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(con.execute("SELECT text FROM fixture").fetchone()[0], "Grüße & <GPS>")
+
+    def test_darwin_openssl_guard_precedes_library_lookup(self):
+        forbidden = AssertionError("Even a direct OpenSSL call must not load libcrypto on Darwin")
+        with (
+            mock.patch.object(crd_crypto.sys, "platform", "darwin"),
+            mock.patch.object(crd_crypto.ctypes.util, "find_library", side_effect=forbidden),
+            mock.patch.object(crd_crypto.ctypes, "CDLL", side_effect=forbidden),
+        ):
+            with self.assertRaises(crd_crypto.AESUnavailableError):
+                crd_crypto._OpenSSLAES(crd_crypto._KEY)
+
+    def test_darwin_unavailable_cryptography_has_install_hint_without_native_fallback(self):
+        forbidden = AssertionError("A cryptography failure must not trigger native AES loading")
+        failures = (
+            ImportError("No module named 'cryptography'"),
+            OSError("cryptography extension could not be loaded"),
+        )
+        for failure in failures:
+            with self.subTest(failure=type(failure).__name__):
+                with (
+                    mock.patch.object(crd_crypto.sys, "platform", "darwin"),
+                    mock.patch.object(crd_crypto._CryptographyAES, "__init__", side_effect=failure),
+                    mock.patch.object(crd_crypto, "_WindowsAES", side_effect=forbidden),
+                    mock.patch.object(crd_crypto, "_OpenSSLAES", side_effect=forbidden),
+                    mock.patch.object(crd_crypto.ctypes.util, "find_library", side_effect=forbidden),
+                    mock.patch.object(crd_crypto.ctypes, "CDLL", side_effect=forbidden),
+                ):
+                    with self.assertRaises(crd_crypto.AESUnavailableError) as raised:
+                        crd_crypto._new_aes(crd_crypto._KEY)
+                message = str(raised.exception)
+                self.assertRegex(message, r"(?i)macos|darwin")
+                self.assertRegex(message, r"pip(?:3)?\s+install[^\n]*cryptography")
 
     def test_stream_boundary_larger_than_one_chunk(self):
         with closing(sqlite3.connect(self.database)) as con, con:

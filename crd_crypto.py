@@ -1,8 +1,10 @@
 """Offline decoder for the My Track 6.7 CRD database backup format.
 
 No additional Python packages are needed on Windows: AES uses Windows BCrypt.
-On Linux/macOS, the system's OpenSSL library or an existing installation of
-``cryptography`` is used. Nothing is downloaded or installed by this module.
+Linux uses the system's OpenSSL library or an installed ``cryptography`` package.
+macOS uses ``cryptography`` exclusively: loading Apple's generic libcrypto can
+abort the process before Python can handle an exception. Nothing is downloaded
+or installed by this module.
 
 Format, verified against the application's backup/restore code:
     PBKDF2-HMAC-SHA1, password=b"PBKDF2WithHmacSHA1",
@@ -18,6 +20,7 @@ import ctypes
 import ctypes.util
 import hashlib
 import os
+import sys
 import threading
 from pathlib import Path
 from typing import Callable
@@ -148,6 +151,13 @@ class _OpenSSLAES:
 
     def __init__(self, key: bytes):
         self._ctx = None
+        # Apple's generic libcrypto may terminate the entire process on load.
+        # Do not probe it, even when this private backend is called directly.
+        if sys.platform == "darwin":
+            raise AESUnavailableError(
+                "Generische OpenSSL-Bibliotheken werden unter macOS nicht geladen; "
+                "bitte das cryptography-Backend verwenden."
+            )
         library = ctypes.util.find_library("crypto")
         if not library:
             raise AESUnavailableError("Keine lokale OpenSSL-libcrypto gefunden.")
@@ -230,8 +240,21 @@ class _CryptographyAES:
 def _new_aes(key: bytes):
     if len(key) != 32:
         raise ValueError("AES-256 benoetigt einen 32-Byte-Schluessel.")
-    backends = [_WindowsAES] if os.name == "nt" else [_OpenSSLAES]
-    backends.append(_CryptographyAES)
+    if sys.platform == "darwin":
+        # Never fall back to generic libcrypto on macOS, including when
+        # cryptography is missing or broken. SIGABRT cannot be caught here.
+        backends = [_CryptographyAES]
+        help_text = (
+            "macOS benoetigt das Python-Paket 'cryptography'. Installation im "
+            "verwendeten Python: python3 -m pip install cryptography==50.0.0. "
+        )
+    else:
+        backends = [_WindowsAES] if os.name == "nt" else [_OpenSSLAES]
+        backends.append(_CryptographyAES)
+        help_text = (
+            "Windows bringt BCrypt mit; Linux benoetigt OpenSSL oder das "
+            "Python-Paket 'cryptography'. "
+        )
     errors = []
     for backend in backends:
         try:
@@ -239,9 +262,8 @@ def _new_aes(key: bytes):
         except (OSError, ImportError, AttributeError, AESUnavailableError) as error:
             errors.append(f"{backend.name}: {error}")
     raise AESUnavailableError(
-        "Keine funktionierende lokale AES-Bibliothek verfuegbar. Windows bringt "
-        "BCrypt mit; Linux/macOS benoetigt OpenSSL oder ein bereits installiertes "
-        "Python-Paket 'cryptography'. Es wird nichts automatisch installiert. "
+        "Keine funktionierende lokale AES-Bibliothek verfuegbar. "
+        + help_text + "Es wird nichts automatisch installiert. "
         + " | ".join(errors)
     )
 

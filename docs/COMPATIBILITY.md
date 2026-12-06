@@ -1,7 +1,7 @@
 # Compatibility and verification
 
 This page distinguishes implemented support from checks actually performed.
-Version **1.0.0** is distributed as Python source with a Windows launcher.
+Version **1.0.1** is distributed as Python source with a Windows launcher.
 There is **no standalone Windows executable**.
 
 The release ZIP includes the complete source, regression tests, developer
@@ -30,23 +30,33 @@ requires Tkinter/Tcl/Tk; command-line use does not require Tkinter.
 
 | Platform | Implementation | Verification |
 | --- | --- | --- |
-| Linux | Local OpenSSL library or installed `cryptography`; optional Tkinter GUI | Automated tests and a private-backup export were executed under Linux |
-| Windows | Windows BCrypt through Python's standard library; `Start_Windows.cmd` launcher | Native Windows execution and the Windows GUI have not been independently tested |
-| macOS | Local OpenSSL library or installed `cryptography`; optional Tkinter GUI | Native macOS execution has not been tested |
+| Linux | Local OpenSSL library or installed `cryptography`; optional Tkinter GUI | All 46 v1.0.1 tests passed locally; a private-backup export passed during v1.0.0 preparation; v1.0.0 CI passed on Ubuntu with Python 3.10/3.12 |
+| Windows | Windows BCrypt through Python's standard library; `Start_Windows.cmd` launcher | v1.0.0 synthetic CI suite passed on Windows with Python 3.12; the Windows GUI has not been independently tested |
+| macOS | Installed `cryptography`; optional Tkinter GUI; no generic system `libcrypto` loading | v1.0.0 CI aborted while loading `libcrypto`; native confirmation of the v1.0.1 fix is pending |
 
-The Windows crypto backend checks an AES reference vector before use. This
-runtime check is not a substitute for testing the complete application on
-Windows. Ordinary Windows use does not require extra Python packages.
+The selected crypto backend checks an AES reference vector before use. This
+runtime check is not a substitute for testing the complete application.
+Ordinary Windows use does not require extra Python packages.
 
 The included tests use `cryptography` for some synthetic encrypted fixtures.
-Install that package when running the complete test suite; it is not an
-additional requirement for normal Windows exports.
+It is also required for decryption on macOS. A package installation installs
+this dependency automatically on macOS; ZIP users should follow the
+[macOS setup instructions](../README.md#macos). It is not an additional
+requirement for normal Windows exports.
 
 For the v1.0.0 release preparation, **43 of 43 tests passed** under Linux with
-Python **3.12.16** and `cryptography` **50.0.0**. The prepared GitHub Actions
-matrix targets Ubuntu with Python 3.10/3.12, Windows with Python 3.12, and macOS
-with Python 3.12. That workflow has not yet run on GitHub, so it does not add
-verified platforms to the table above.
+Python **3.12.16** and `cryptography` **50.0.0**. The subsequent
+[published CI run](https://github.com/bronchial7594/mytrack-crd-exporter/actions/runs/47641158664)
+passed on Ubuntu with Python 3.10/3.12 and Windows with Python 3.12. The macOS
+job aborted with `loading libcrypto in an unsafe way` and exit code 134.
+Version 1.0.1 removes that library-loading path. All **46 tests passed under
+Linux**, including three new macOS regression cases using the real
+`cryptography` backend with system-library discovery/loading blocked under a
+simulated macOS platform. Native macOS confirmation of this fix is still
+pending; see the
+[latest Actions results](https://github.com/bronchial7594/mytrack-crd-exporter/actions)
+for results after publication. None of these automated checks exercises a
+manual GUI session or an Android app import.
 
 There is also a report of successful use, but its operating system and
 downstream import destination were not independently verified.
@@ -58,7 +68,7 @@ downstream import destination were not independently verified.
 | SQLite | Successful decryption of a private backup; SQLite integrity check; source SHA-256 unchanged after export | No coverage claim for every historical database schema |
 | GPX 1.1 | Smoke-test output validated against the official schema; exported coordinates, timestamps, and elevations compared with the database | No end-to-end import test in Komoot or OpenTracks |
 | KMZ | ZIP checksums, KML structure, coordinate/time pairing, and the published OpenTracks importer conventions checked | No end-to-end import test in a running Android app |
-| Automated regression tests | 43 of 43 tests passed under Linux during release preparation; synthetic fixtures cover crypto, export, and media behaviour | Synthetic fixtures do not establish compatibility with every real-world backup or camera |
+| Automated regression tests | All 46 v1.0.1 tests passed under Linux, including three macOS loading regression cases; v1.0.0 CI passed on Windows and Ubuntu | Native macOS confirmation of the fix is pending; synthetic fixtures do not establish compatibility with every backup or camera |
 
 The executable regression suite is included in the release ZIP and the
 repository's [tests/ directory](../tests/). To run it from the extracted
@@ -102,8 +112,13 @@ local validation, not certification by My Track, OpenTracks, or Komoot.
 ## Kurz auf Deutsch
 
 Untersucht wurde **My Track 6.7**. Neuere und ältere App-Versionen sind nicht
-bestätigt. Der Export und **43 erfolgreich abgeschlossene Tests** liefen unter **Linux**;
-Windows, macOS und die Windows-Oberfläche wurden nicht separat ausgeführt.
+bestätigt. Unter **Linux** liefen alle **46 Tests der Version 1.0.1** erfolgreich,
+einschließlich drei neuer macOS-Regressionsprüfungen. Der Export wurde bereits
+bei v1.0.0 unter Linux geprüft; die veröffentlichte v1.0.0-Testmatrix lief
+außerdem unter **Windows** und Ubuntu erfolgreich. Der macOS-Lauf deckte einen Absturz beim Laden von
+`libcrypto` auf. Version **1.0.1** verwendet dort ausschließlich `cryptography`;
+die Bestätigung durch einen nativen macOS-Lauf steht noch aus. Die
+Windows-Oberfläche wurde nicht separat ausgeführt.
 Ein privates Backup wurde erfolgreich exportiert, die Originaldatei blieb
 unverändert. GPX wurde gegen das Schema geprüft, KMZ gegen Dateistruktur und
 veröffentlichten OpenTracks-Importcode. Ein vollständiger Android-Importtest
