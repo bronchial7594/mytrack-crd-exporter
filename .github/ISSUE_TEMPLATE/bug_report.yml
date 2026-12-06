@@ -1,0 +1,62 @@
+name: Bug report / Fehler melden
+description: Report a reproducible problem with the exporter.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the issue in English or German.
+        Do not attach real CRD backups, databases, photos or GPS exports to a public issue.
+        Logs can contain personal paths and route names; remove those details before posting.
+  - type: input
+    id: exporter-version
+    attributes:
+      label: Exporter version
+      description: For example, 1.0.0.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Python version
+      description: For example, Windows 11 / Python 3.12.
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: My Track version
+      description: Version that created the backup, if known. Write unknown if unavailable.
+    validations:
+      required: true
+  - type: dropdown
+    id: entry-point
+    attributes:
+      label: How did you start the exporter?
+      options:
+        - Windows starter / GUI
+        - Python GUI
+        - Command line
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and expected result
+      description: Describe the input type and options without revealing personal location data.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result or error message
+      description: Paste only the relevant, anonymized error. Mention whether photos were selected.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed personal locations, route names, photos and identifying paths.
+          required: true
